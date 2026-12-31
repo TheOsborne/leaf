@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://game.gd" id="game"]
 [ext_resource type="Script" path="res://fx.gd" id="fx"]
+[ext_resource type="Script" path="res://textbox.gd" id="textbox"]
 [ext_resource type="Shader" path="res://orb_smoke.gdshader" id="smoke"]
 [ext_resource type="Shader" path="res://orb_text.gdshader" id="text"]
 [ext_resource type="Texture2D" path="res://art/king_bg.png" id="king_bg"]
@@ -10,13 +11,6 @@
 [ext_resource type="Texture2D" path="res://art/statue.png" id="statue"]
 [ext_resource type="Texture2D" path="res://art/hands_praying.png" id="hands_praying"]
 [ext_resource type="Texture2D" path="res://art/left_hover.png" id="left_hover"]
-
-[sub_resource type="StyleBoxFlat" id="bubble"]
-bg_color = Color(0.941, 0.894, 0.745, 1)
-corner_radius_top_left = 48
-corner_radius_top_right = 48
-corner_radius_bottom_right = 48
-corner_radius_bottom_left = 48
 
 [sub_resource type="ShaderMaterial" id="smoke_mat"]
 shader = ExtResource("smoke")
@@ -60,38 +54,29 @@ position = Vector2(768, 651)
 scale = Vector2(0.6, 0.6)
 texture = ExtResource("king_idle")
 
-[node name="Bubble" type="Panel" parent="World/King"]
-offset_left = 368.0
-offset_top = 100.0
-offset_right = 1168.0
-offset_bottom = 300.0
-theme_override_styles/panel = SubResource("bubble")
+[node name="TextBox" type="Control" parent="World/King"]
+offset_left = 168.0
+offset_top = 822.0
+offset_right = 1368.0
+offset_bottom = 996.0
+mouse_filter = 2
+script = ExtResource("textbox")
 
-[node name="Tail" type="Polygon2D" parent="World/King/Bubble"]
-color = Color(0.941, 0.894, 0.745, 1)
-polygon = PackedVector2Array(360, 198, 440, 198, 400, 260)
-
-[node name="Line" type="Label" parent="World/King/Bubble"]
-offset_left = 40.0
-offset_top = 16.0
-offset_right = 760.0
-offset_bottom = 184.0
-theme_override_colors/font_color = Color(0.082, 0.133, 0.133, 1)
+[node name="Line" type="Label" parent="World/King/TextBox"]
+offset_left = 70.0
+offset_top = 18.0
+offset_right = 1130.0
+offset_bottom = 156.0
+theme_override_colors/font_color = Color(0.941, 0.894, 0.745, 1)
 theme_override_font_sizes/font_size = 42
 horizontal_alignment = 1
 vertical_alignment = 1
 autowrap_mode = 3
 
-[node name="More" type="Label" parent="World/King/Bubble"]
-offset_left = 715.0
-offset_top = 140.0
-offset_right = 755.0
-offset_bottom = 185.0
-theme_override_colors/font_color = Color(0.188, 0.263, 0.239, 1)
-theme_override_font_sizes/font_size = 30
-text = "..."
-horizontal_alignment = 1
-vertical_alignment = 1
+[node name="More" type="Polygon2D" parent="World/King/TextBox"]
+position = Vector2(600, 174)
+color = Color(0.902, 0.812, 0.584, 1)
+polygon = PackedVector2Array(0, -13, 13, 0, 0, 13, -13, 0)
 
 [node name="Statue" type="Node2D" parent="World"]
 position = Vector2(1536, 0)

@@ -17,8 +17,8 @@ const GOD_AREA := [Rect2(170, 20, 360, 425), Rect2(110, 455, 375, 400), Rect2(10
 const HAND_REST := [Vector2(490, 680), Vector2(1046, 680)]
 const WRIST := [Rect2(490, 820, 210, 204), Rect2(836, 820, 210, 204)]
 
-const SAP := Color("d3ef7e")
-const SPENT := Color("22302b")
+const SAP := Color("8fc436")
+const SPENT := Color("4a4030")
 
 const KING_ART := {
 	"idle": preload("res://art/king_idle.png"),
@@ -35,9 +35,9 @@ const WIND_SOUND := "res://audio/wind.ogg"  # plays on a loop once this file exi
 @onready var world: Node2D = $World
 @onready var fx: Node2D = $World/King/Fx
 @onready var king: Sprite2D = $World/King/KingSprite
-@onready var bubble: Control = $World/King/Bubble
-@onready var line: Label = $World/King/Bubble/Line
-@onready var more: Label = $World/King/Bubble/More
+@onready var text_box: Control = $World/King/TextBox
+@onready var line: Label = $World/King/TextBox/Line
+@onready var more: Polygon2D = $World/King/TextBox/More
 @onready var orb: Label = $World/Statue/Orb
 @onready var smoke: ColorRect = $World/Statue/Smoke
 @onready var praying: Sprite2D = $World/Statue/Praying
@@ -92,7 +92,7 @@ func play_game() -> void:
 	leaves_left = int(data.leaves)
 	veins = [int(data.veins_per_hand), int(data.veins_per_hand)]
 	fx.stop()
-	bubble.hide()
+	text_box.hide()
 	king.position = king_home
 	set_king("idle")
 	for thing: CanvasItem in [$World/King/Bg, king] + leaves:
@@ -117,7 +117,7 @@ func play_round(puzzle: Dictionary) -> void:
 	cuts = [false, false]
 	await king_says(puzzle.king)
 	await wait_click()
-	bubble.hide()
+	text_box.hide()
 
 	_ready_hands()
 	await turn_to(1.0)
@@ -144,7 +144,7 @@ func king_says(text: String) -> void:
 	line.text = text
 	line.visible_ratio = 0.0
 	more.hide()
-	bubble.show()
+	text_box.show()
 	clicked = false
 	var typing := create_tween()
 	typing.tween_property(line, "visible_ratio", 1.0, text.length() * 0.045)
@@ -339,7 +339,7 @@ func _make_veins(hand: int) -> void:
 		var arm := _vein([Vector2(355, 545), Vector2(388, 640), Vector2(440, 740), Vector2(480, 850), Vector2(535, 960), Vector2(575, 1080)], Vector2(i * 48, i * -14) - PALM, 13.0)
 		hands[hand].get_node("Veins").add_child(arm)
 		var side := -1.0 if hand == 0 else 1.0
-		var small := _vein([Vector2(75 * side, 330), Vector2(120 * side, 390), Vector2(150 * side, 430), Vector2(200 * side, 500)], Vector2(i * 34 * side, i * -8), 9.0)
+		var small := _vein([Vector2(70 * side, 285), Vector2(112 * side, 330), Vector2(150 * side, 390), Vector2(205 * side, 450), Vector2(250 * side, 520)], Vector2((14 + (i - 1) * 24) * side, (i - 1) * -16), 8.0)
 		praying.get_node("Veins").add_child(small)
 		vein_lines[hand].append([arm, small])
 
