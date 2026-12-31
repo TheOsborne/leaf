@@ -7,7 +7,7 @@ const SCREEN := Vector2(1536, 1024)
 const TURN_SCREENS := 3  # how much forest whips past between the king and the statue
 const HANDS_AWAY := Vector2(-120, 950)  # where your hands wait, out of sight, while you face the king
 
-const KING_SIZE := Vector2(614, 614)
+const KING_SIZE := Vector2(860, 860)
 const LEAF_SIZE := Vector2(512, 768)
 const PRAYING_SIZE := Vector2(512, 512)
 const HAND_SIZE := Vector2(1024, 1536)  # before the hand node's own 60% scale
@@ -185,6 +185,7 @@ func choose(hand: int) -> void:
 	fit(praying, PRAYING_SIZE)
 	praying.visible = hand == 0
 	active = hand
+	_look_at_point(get_viewport().get_mouse_position())  # the mouse may already rest on a god
 	_show_veins()
 	while active == hand:
 		await get_tree().process_frame
