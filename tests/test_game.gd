@@ -43,10 +43,19 @@ func play(plan: Callable) -> Dictionary:
 				click(game.WRIST[hand].get_center())
 			click(game.TOUCH[move.picks[hand]])
 		await process_frame
+		check_arms()
 	var end := {"outcome": game.outcome, "round": game.round_index + 1, "leaves": game.leaves_left, "veins": game.veins}
 	game.queue_free()
 	await process_frame
 	return end
+
+
+## Each arm is cut off where its picture ends. That edge must always be below the screen.
+func check_arms() -> void:
+	for arm: Sprite2D in [game.praying, game.hands[0].get_node("Art"), game.hands[1].get_node("Art")]:
+		if arm.is_visible_in_tree():
+			var bottom: float = (arm.global_transform * arm.get_rect().end).y
+			check(bottom >= game.SCREEN.y, "%s shows its cut end at y = %d" % [arm.get_path(), bottom])
 
 
 ## The picks that solve a puzzle with the fewest cuts.

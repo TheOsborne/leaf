@@ -4,6 +4,8 @@ extends Node2D
 
 const Rules := preload("res://rules.gd")
 const SCREEN := Vector2(1536, 1024)
+const TURN_SCREENS := 3  # how much forest whips past between the king and the statue
+const HANDS_AWAY := Vector2(-120, 950)  # where your hands wait, out of sight, while you face the king
 
 const KING_SIZE := Vector2(614, 614)
 const LEAF_SIZE := Vector2(512, 768)
@@ -38,11 +40,14 @@ const WIND_SOUND := "res://audio/wind.ogg"  # plays on a loop once this file exi
 @onready var text_box: Control = $World/King/TextBox
 @onready var line: Label = $World/King/TextBox/Line
 @onready var more: Polygon2D = $World/King/TextBox/More
-@onready var orb: Label = $World/Statue/Orb
+@onready var orb: Label = $World/Statue/OrbView/Orb
+@onready var orb_text: TextureRect = $World/Statue/OrbText
 @onready var smoke: ColorRect = $World/Statue/Smoke
-@onready var praying: Sprite2D = $World/Statue/Praying
-@onready var hands: Array[Node2D] = [$World/Statue/LeftHand, $World/Statue/RightHand]
+@onready var praying: Sprite2D = $Hands/Praying
+@onready var hands: Array[Node2D] = [$Hands/LeftHand, $Hands/RightHand]
 @onready var leaves: Array[Sprite2D] = [$World/King/Leaf1, $World/King/Leaf2, $World/King/Leaf3]
+@onready var hands_root: Node2D = $Hands
+@onready var whip: ColorRect = $Whip
 @onready var dark: ColorRect = $Fade/Dark
 
 var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://puzzles.json"))
@@ -61,6 +66,7 @@ var aim := -1  # the god it hovers over, or -1
 var over_wrist := false
 var clicked := false
 var turn := 0.0  # 0 faces the king, 1 faces the statue
+var last_turn := 0.0
 var time := 0.0
 var leaf_home := []
 var king_home := Vector2.ZERO
@@ -71,6 +77,8 @@ func _ready() -> void:
 	fit($World/King/Bg, SCREEN * 1.04)  # spare edge for when the screen shakes
 	fit($World/Statue/Bg, SCREEN)
 	fit($World/Statue/Grove, SCREEN)
+	orb_text.texture = $World/Statue/OrbView.get_texture()
+	_grow_forest()
 	king_home = king.position
 	for leaf in leaves:
 		fit(leaf, LEAF_SIZE)
@@ -159,11 +167,11 @@ func king_says(text: String) -> void:
 
 func orb_says(text: String) -> void:
 	orb.text = text
-	orb.material.set_shader_parameter("reveal", 0.0)
+	orb_text.material.set_shader_parameter("reveal", 0.0)
 	var appear := create_tween()
 	appear.tween_property(smoke.material, "shader_parameter/surge", 1.0, 0.7)
 	appear.tween_property(smoke.material, "shader_parameter/surge", 0.0, 1.8)
-	appear.parallel().tween_property(orb.material, "shader_parameter/reveal", 1.0, 1.8)
+	appear.parallel().tween_property(orb_text.material, "shader_parameter/reveal", 1.0, 1.8)
 	await appear.finished
 
 
@@ -293,10 +301,60 @@ func fade(alpha: float, seconds: float) -> void:
 	await tween.finished
 
 
+## Whip round to the statue (1) or the king (0): lean back, snap, swing a little too far, settle.
 func turn_to(side: float) -> void:
-	var tween := create_tween()
-	tween.tween_property(self, "turn", side, 0.7).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
-	await tween.finished
+	var way := signf(side - turn)
+	var swing := create_tween()
+	swing.tween_property(self, "turn", turn - way * 0.01, 0.11).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	swing.tween_property(self, "turn", side + way * 0.017, 0.36).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
+	swing.tween_property(self, "turn", side, 0.34).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	# Your hands are part of you, so they don't slide with the view: they drop away or swing up.
+	var reach := create_tween()
+	if side == 1.0:
+		hands_root.position = HANDS_AWAY * Vector2(-1, 1)
+		reach.tween_property(hands_root, "position", Vector2.ZERO, 0.6).set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT).set_delay(0.3)
+	else:
+		reach.tween_property(hands_root, "position", HANDS_AWAY, 0.26).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	await swing.finished
+
+
+## Fills the space the view whips through: mirrored copies of the grove, darkening toward the
+## statue, with near trunks and leaves that flash past. The leaves are what turn into speed streaks.
+func _grow_forest() -> void:
+	var between := $World/Between
+	for tile in range(-1, TURN_SCREENS + 2):
+		var trees := Sprite2D.new()
+		trees.texture = $World/King/Bg.texture
+		trees.flip_h = tile % 2 != 0
+		trees.position = SCREEN * Vector2(tile + 0.5, 0.5)
+		trees.modulate = Color.WHITE.lerp($World/Statue/Grove.modulate, clampf(tile / float(TURN_SCREENS), 0.0, 1.0))
+		fit(trees, SCREEN)
+		between.add_child(trees)
+	for x: int in [1900, 2420, 2700, 3350, 3780, 4200]:
+		var trunk := Polygon2D.new()
+		var width := 90.0 + x % 170
+		trunk.polygon = PackedVector2Array([Vector2(x, 0), Vector2(x + width, 0), Vector2(x + width + 50, SCREEN.y), Vector2(x - 50, SCREEN.y)])
+		trunk.color = Color("152222")
+		between.add_child(trunk)
+	var random := RandomNumberGenerator.new()
+	random.seed = 4  # the same forest every time
+	for i in 70:
+		var leaf := Sprite2D.new()
+		leaf.texture = leaves[0].texture
+		leaf.position = Vector2(random.randf_range(1900, 4250), random.randf_range(-20, SCREEN.y))
+		leaf.rotation = random.randf_range(0, TAU)
+		fit(leaf, LEAF_SIZE * random.randf_range(0.12, 0.42))
+		leaf.modulate = [Color(1.0, 1.0, 1.0), Color(1.5, 1.4, 1.0), Color(1.6, 1.15, 0.7), Color(0.6, 0.75, 0.7)][i % 4]
+		between.add_child(leaf)
+
+
+func _show_whip(delta: float) -> void:
+	var screens_per_second := (turn - last_turn) * TURN_SCREENS / delta
+	last_turn = turn
+	var smear := clampf(screens_per_second / 45.0, -0.4, 0.4)
+	whip.visible = absf(smear) > 0.002
+	whip.material.set_shader_parameter("smear", smear)
+	whip.material.set_shader_parameter("bend", minf(absf(smear) * 1.4, 0.4))
 
 
 func set_king(pose: String) -> void:
@@ -318,9 +376,14 @@ func _set_hand_art(hand: int, art: Texture2D) -> void:
 
 func _process(delta: float) -> void:
 	time += delta
-	$World/King.visible = turn < 1.0
-	$World/Statue.visible = turn > 0.0
-	world.position = Vector2(-SCREEN.x * turn, 0) + fx.shake() * (1.0 - turn)
+	_show_whip(delta)
+	var facing_king := turn == 0.0
+	var facing_statue := turn == 1.0
+	$World/Between.visible = not facing_king and not facing_statue
+	$World/King.visible = not facing_statue
+	$World/Statue.visible = not facing_king
+	hands_root.visible = not facing_king
+	world.position = Vector2(-SCREEN.x * TURN_SCREENS * turn, 0) + fx.shake() * clampf(1.0 - turn, 0.0, 1.0)
 	for i in leaves.size():
 		leaves[i].rotation = [-0.25, 0.0, 0.25][i] + sin(time * 0.8 + i * 2.0) * 0.04
 	more.modulate.a = 0.6 + 0.4 * sin(time * 4.0)
@@ -330,13 +393,13 @@ func _process(delta: float) -> void:
 		# The veins throb when the pointer is over the wrist: the only hint that you can cut.
 		var throb := 1.0 + (0.8 + 0.5 * sin(time * 9.0) if over_wrist and not cuts[active] else 0.0)
 		for pair in vein_lines[active]:
-			pair[0].width = 13.0 * throb
+			pair[0].width = 9.0 * throb
 
 
 ## Three veins on each forearm, plus the same three on the praying hands.
 func _make_veins(hand: int) -> void:
 	for i in 3:
-		var arm := _vein([Vector2(355, 545), Vector2(388, 640), Vector2(440, 740), Vector2(480, 850), Vector2(535, 960), Vector2(575, 1080)], Vector2(i * 48, i * -14) - PALM, 13.0)
+		var arm := _vein([Vector2(368, 600), Vector2(424, 690), Vector2(460, 790), Vector2(524, 900), Vector2(564, 1010), Vector2(624, 1130)], Vector2((i - 1) * 42, (i - 1) * -20) - PALM, 9.0)
 		hands[hand].get_node("Veins").add_child(arm)
 		var side := -1.0 if hand == 0 else 1.0
 		var small := _vein([Vector2(70 * side, 285), Vector2(112 * side, 330), Vector2(150 * side, 390), Vector2(205 * side, 450), Vector2(250 * side, 520)], Vector2((14 + (i - 1) * 24) * side, (i - 1) * -16), 8.0)

@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://textbox.gd" id="textbox"]
 [ext_resource type="Shader" path="res://orb_smoke.gdshader" id="smoke"]
 [ext_resource type="Shader" path="res://orb_text.gdshader" id="text"]
+[ext_resource type="Shader" path="res://whip.gdshader" id="whip"]
 [ext_resource type="Texture2D" path="res://art/king_bg.png" id="king_bg"]
 [ext_resource type="Texture2D" path="res://art/leaf.png" id="leaf"]
 [ext_resource type="Texture2D" path="res://art/king_idle.png" id="king_idle"]
@@ -20,10 +21,15 @@ shader_parameter/surge = 0.0
 shader = ExtResource("text")
 shader_parameter/reveal = 0.0
 
+[sub_resource type="ShaderMaterial" id="whip_mat"]
+shader = ExtResource("whip")
+
 [node name="Main" type="Node2D"]
 script = ExtResource("game")
 
 [node name="World" type="Node2D" parent="."]
+
+[node name="Between" type="Node2D" parent="World"]
 
 [node name="King" type="Node2D" parent="World"]
 
@@ -79,7 +85,7 @@ color = Color(0.902, 0.812, 0.584, 1)
 polygon = PackedVector2Array(0, -13, 13, 0, 0, 13, -13, 0)
 
 [node name="Statue" type="Node2D" parent="World"]
-position = Vector2(1536, 0)
+position = Vector2(4608, 0)
 
 [node name="Grove" type="Sprite2D" parent="World/Statue"]
 modulate = Color(0.42, 0.5, 0.52, 1)
@@ -99,38 +105,59 @@ offset_right = 956.0
 offset_bottom = 613.0
 mouse_filter = 2
 
-[node name="Orb" type="Label" parent="World/Statue"]
-material = SubResource("text_mat")
-offset_left = 606.0
-offset_top = 288.0
-offset_right = 916.0
-offset_bottom = 548.0
-theme_override_colors/font_color = Color(0.941, 0.894, 0.745, 1)
-theme_override_font_sizes/font_size = 32
+[node name="OrbView" type="SubViewport" parent="World/Statue"]
+disable_3d = true
+transparent_bg = true
+size = Vector2i(260, 260)
+
+[node name="Orb" type="Label" parent="World/Statue/OrbView"]
+offset_left = 26.0
+offset_top = 40.0
+offset_right = 234.0
+offset_bottom = 220.0
+theme_override_font_sizes/font_size = 21
 horizontal_alignment = 1
 vertical_alignment = 1
 autowrap_mode = 3
 
-[node name="Praying" type="Sprite2D" parent="World/Statue"]
-position = Vector2(768, 768)
+[node name="OrbText" type="TextureRect" parent="World/Statue"]
+material = SubResource("text_mat")
+offset_left = 566.0
+offset_top = 223.0
+offset_right = 956.0
+offset_bottom = 613.0
+mouse_filter = 2
+expand_mode = 1
+
+[node name="Whip" type="ColorRect" parent="."]
+visible = false
+material = SubResource("whip_mat")
+offset_right = 1536.0
+offset_bottom = 1024.0
+mouse_filter = 2
+
+[node name="Hands" type="Node2D" parent="."]
+
+[node name="Praying" type="Sprite2D" parent="Hands"]
+position = Vector2(768, 784)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("hands_praying")
 
-[node name="Veins" type="Node2D" parent="World/Statue/Praying"]
+[node name="Veins" type="Node2D" parent="Hands/Praying"]
 
-[node name="LeftHand" type="Node2D" parent="World/Statue"]
+[node name="LeftHand" type="Node2D" parent="Hands"]
 visible = false
 position = Vector2(490, 680)
 scale = Vector2(0.6, 0.6)
 
-[node name="Art" type="Sprite2D" parent="World/Statue/LeftHand"]
+[node name="Art" type="Sprite2D" parent="Hands/LeftHand"]
 position = Vector2(-320, -300)
 texture = ExtResource("left_hover")
 centered = false
 
-[node name="Veins" type="Node2D" parent="World/Statue/LeftHand"]
+[node name="Veins" type="Node2D" parent="Hands/LeftHand"]
 
-[node name="Sap" type="CPUParticles2D" parent="World/Statue/LeftHand"]
+[node name="Sap" type="CPUParticles2D" parent="Hands/LeftHand"]
 position = Vector2(130, 420)
 emitting = false
 amount = 26
@@ -146,19 +173,19 @@ scale_amount_min = 8.0
 scale_amount_max = 16.0
 color = Color(0.827, 0.937, 0.494, 1)
 
-[node name="RightHand" type="Node2D" parent="World/Statue"]
+[node name="RightHand" type="Node2D" parent="Hands"]
 visible = false
 position = Vector2(1046, 680)
 scale = Vector2(-0.6, 0.6)
 
-[node name="Art" type="Sprite2D" parent="World/Statue/RightHand"]
+[node name="Art" type="Sprite2D" parent="Hands/RightHand"]
 position = Vector2(-320, -300)
 texture = ExtResource("left_hover")
 centered = false
 
-[node name="Veins" type="Node2D" parent="World/Statue/RightHand"]
+[node name="Veins" type="Node2D" parent="Hands/RightHand"]
 
-[node name="Sap" type="CPUParticles2D" parent="World/Statue/RightHand"]
+[node name="Sap" type="CPUParticles2D" parent="Hands/RightHand"]
 position = Vector2(130, 420)
 emitting = false
 amount = 26

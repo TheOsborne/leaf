@@ -68,10 +68,10 @@ func _flood() -> void:
 	_rain(260, 0.7)
 	var level := lerpf(SCREEN.y, 640.0, strength)
 	var water := PackedVector2Array()
-	for x in range(0, 1537, 64):
+	for x in range(-128, 1665, 64):  # wider than the screen, for when the view swings
 		water.append(Vector2(x, level + sin(x * 0.012 + time * 3.0) * 16.0))
-	water.append(Vector2(SCREEN.x, 1100))  # below the waves, even at their lowest
-	water.append(Vector2(0, 1100))
+	water.append(Vector2(1664, 1100))  # below the waves, even at their lowest
+	water.append(Vector2(-128, 1100))
 	draw_colored_polygon(water, Color(0.2, 0.38, 0.45, 0.85))
 
 
@@ -84,7 +84,7 @@ func _sunbeams() -> void:
 
 
 func _scorch() -> void:
-	draw_rect(Rect2(Vector2.ZERO, SCREEN), Color(0.85, 0.3, 0.05, 0.45 * strength))
+	draw_rect(Rect2(Vector2.ZERO, SCREEN).grow(128), Color(0.85, 0.3, 0.05, 0.45 * strength))
 	_embers(90)
 
 
