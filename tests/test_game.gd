@@ -47,6 +47,7 @@ func play(plan: Callable) -> Dictionary:
 			click(game.TOUCH[move.picks[hand]])
 		await process_frame
 		check_arms()
+		check_veins()
 		listen()
 	var end := {"outcome": game.outcome, "round": game.round_index + 1, "leaves": game.leaves_left, "veins": game.veins}
 	game.queue_free()
@@ -94,6 +95,20 @@ func check_arms() -> void:
 		if arm.is_visible_in_tree():
 			var bottom: float = (arm.global_transform * arm.get_rect().end).y
 			check(bottom >= game.SCREEN.y, "%s shows its cut end at y = %d" % [arm.get_path(), bottom])
+
+
+## A spent vein is two halves with a gap between them. The rest are whole.
+func check_veins() -> void:
+	for hand in 2:
+		for i in 3:
+			for vein: Node2D in game.vein_lines[hand][i]:
+				var parts := vein.get_children()
+				var whole: bool = i < game.veins[hand]
+				if game.turn > 0.0:  # facing the king, the hands are out of sight
+					check(parts.map(func(part): return part.visible) == [whole, not whole, not whole], "vein %d of hand %d breaks when it is spent" % [i, hand])
+				else:
+					var gap: float = (parts[1].transform * parts[1].points[-1]).distance_to(parts[2].transform * parts[2].points[0])
+					check(gap > 20.0, "the halves of a vein end up apart")
 
 
 ## The picks that solve a puzzle with the fewest cuts.

@@ -8,6 +8,7 @@ const TURN_SCREENS := 3  # how much forest whips past between the king and the s
 const HANDS_AWAY := Vector2(-120, 950)  # where your hands wait, out of sight, while you face the king
 
 const VEIN_TAPER := preload("res://vein_taper.tres")
+const VEIN_BREAK := 10  # the path point where a vein snaps, on the wrist. A multiple of 10 keeps the twigs in place.
 const KING_SIZE := Vector2(860, 860)
 const LEAF_SIZE := Vector2(512, 768)
 const PRAYING_SIZE := Vector2(512, 512)
@@ -71,6 +72,7 @@ var last_turn := 0.0
 var time := 0.0
 var leaf_home := []
 var king_home := Vector2.ZERO
+var spot_power := 0.0  # how brightly the god under your hand is lit
 var vein_lines := [[], []]  # per hand, one [arm line, praying line] pair per vein
 
 
@@ -99,7 +101,7 @@ func play_game() -> void:
 	text_box.hide()
 	king.position = king_home
 	set_king("idle")
-	for thing: CanvasItem in [$World/King/Bg, king] + leaves:
+	for thing: CanvasItem in [$World/King/Bg, $World/King/Sun, king] + leaves:
 		thing.modulate = Color.WHITE
 	for i in leaves.size():
 		leaves[i].position = leaf_home[i]
@@ -249,10 +251,17 @@ func cut() -> void:
 		return
 	cuts[active] = true
 	veins[active] -= 1
-	hands[active].get_node("Sap").restart()
+	var parts: Array = vein_lines[active][veins[active]][0].get_children()
+	var sap: CPUParticles2D = hands[active].get_node("Sap")
+	sap.position = parts[0].position + parts[0].points[VEIN_BREAK]
+	sap.restart()
 	sounds.play("cut")
 	hands[active].modulate = Color(1.08, 1.06, 0.72)
 	_show_veins()
+	for half: Line2D in parts.slice(1):
+		var recoil := create_tween().set_parallel().set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+		recoil.tween_property(half, "scale", half.scale, 0.8).from(Vector2.ONE)
+		recoil.tween_property(half, "rotation", half.rotation, 0.8).from(0.0)
 
 
 func drop_leaf() -> void:
@@ -268,7 +277,7 @@ func lose() -> void:
 	outcome = "lost"
 	var burning := randf() < 0.5
 	var night := create_tween().set_parallel()
-	for thing: CanvasItem in [$World/King/Bg, king] + leaves:
+	for thing: CanvasItem in [$World/King/Bg, $World/King/Sun, king] + leaves:
 		night.tween_property(thing, "modulate", Color(0.16, 0.18, 0.28), 1.6)
 	await night.finished
 	fx.play([], [] if burning else ["wind"], burning)
@@ -395,13 +404,20 @@ func _process(delta: float) -> void:
 	for i in leaves.size():
 		leaves[i].rotation = [-0.25, 0.0, 0.25][i] + sin(time * 0.8 + i * 2.0) * 0.04
 	more.modulate.a = 0.6 + 0.4 * sin(time * 4.0)
+	var stone: ShaderMaterial = $World/Statue/Bg.material
+	var on_god := active >= 0 and aim >= 0
+	if on_god:
+		stone.set_shader_parameter("spot", GOD_AREA[aim].get_center() / SCREEN)
+	spot_power = lerpf(spot_power, 0.35 if on_god else 0.0, 1.0 - exp(-8.0 * delta))
+	stone.set_shader_parameter("spot_power", spot_power)
 	if active >= 0:
 		var target: Vector2 = TOUCH[aim] if aim >= 0 else HAND_REST[active]
 		hands[active].position = hands[active].position.lerp(target, 1.0 - exp(-12.0 * delta))
 		# The veins throb when the pointer is over the wrist: the only hint that you can cut.
 		var throb := 1.0 + (0.8 + 0.5 * sin(time * 9.0) if over_wrist and not cuts[active] else 0.0)
 		for pair in vein_lines[active]:
-			pair[0].width = 9.0 * throb
+			for part: Line2D in pair[0].get_children():
+				part.width = 9.0 * throb
 
 
 ## Three veins on each forearm, plus the same three on the praying hands.
@@ -415,23 +431,39 @@ func _make_veins(hand: int) -> void:
 		vein_lines[hand].append([arm, small])
 
 
-## A leaf vein: it wanders, tapers, glows a little and sends twigs toward the hand. White, so modulate colors all of it.
-func _vein(points: Array, offset: Vector2, width: float) -> Line2D:
+## A vein that wanders. Its children are the whole vein, then the two halves it snaps into. White, so modulate colors all of it.
+func _vein(points: Array, offset: Vector2, width: float) -> Node2D:
 	var path := PackedVector2Array()
 	for i in points.size() - 1:
 		var from: Vector2 = points[i]
 		for step in 6:
 			var wander := Vector2(sin((path.size() + offset.x) * 0.9) * width * 0.4, 0)
 			path.append(offset + wander + from.cubic_interpolate(points[i + 1], points[maxi(i - 1, 0)], points[mini(i + 2, points.size() - 1)], step / 6.0))
-	var vein := _strand(path, width)
+	var vein := Node2D.new()
+	vein.add_child(_stem(path, width, path[0]))
+	var hand_half := _stem(path.slice(0, VEIN_BREAK + 1), width, path[0])
+	var arm_half := _stem(path.slice(VEIN_BREAK), width, path[-1])
+	hand_half.rotation = 0.08
+	arm_half.rotation = -0.04
+	for half: Line2D in [hand_half, arm_half]:
+		half.scale = Vector2.ONE * 0.82
+		vein.add_child(half)
+	return vein
+
+
+## A leaf vein: it tapers, glows a little and sends twigs toward the hand. It shrinks and turns around its anchor.
+func _stem(path: PackedVector2Array, width: float, anchor: Vector2) -> Line2D:
+	path = Transform2D(0.0, -anchor) * path
+	var stem := _strand(path, width)
+	stem.position = anchor
 	var glow := _strand(path, width * 2.8)
 	glow.default_color = Color(1, 1, 1, 0.2)
-	vein.add_child(glow)
+	stem.add_child(glow)
 	for i in range(5, path.size() - 1, 5):
 		var up := (path[i - 4] - path[i]).normalized() * width
 		var side := 1.0 if i % 2 else -1.0
-		vein.add_child(_strand([path[i], path[i] + up.rotated(side * 0.6) * 3.0, path[i] + up.rotated(side * 0.4) * 6.0], width * 0.5))
-	return vein
+		stem.add_child(_strand([path[i], path[i] + up.rotated(side * 0.6) * 3.0, path[i] + up.rotated(side * 0.4) * 6.0], width * 0.5))
+	return stem
 
 
 func _strand(path: PackedVector2Array, width: float) -> Line2D:
@@ -449,7 +481,10 @@ func _strand(path: PackedVector2Array, width: float) -> Line2D:
 func _show_veins() -> void:
 	for hand in 2:
 		for i in 3:
-			for vein: Line2D in vein_lines[hand][i]:
-				vein.modulate = SAP if i < veins[hand] else SPENT
+			var whole: bool = i < veins[hand]
+			for vein: Node2D in vein_lines[hand][i]:
+				vein.modulate = SAP if whole else SPENT
+				for part in 3:
+					vein.get_child(part).visible = whole == (part == 0)
 			# The left hand has left the prayer once it starts choosing.
 			vein_lines[hand][i][1].visible = hand == 1 or praying.texture == HANDS_PRAYING
