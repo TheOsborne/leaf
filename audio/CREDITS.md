@@ -15,3 +15,4 @@ Public domain or CC0, no credit required:
 - `wind_blessing`, `wind_disaster`: "Wind in the forest trees" by john grzinich, https://archive.org/details/aporee_37592_43037
 - `cut`: "Gore (pepper) #1" by Joseph Sardin, https://bigsoundbank.com/s2593.html (the author asks for a credit)
 - `orb`: "Sigh by the Mouth" by Joseph Sardin, https://bigsoundbank.com/s1405.html (the author asks for a credit)
+- `king`: recorded for this game
