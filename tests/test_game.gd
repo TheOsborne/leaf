@@ -3,8 +3,10 @@ extends SceneTree
 ## godot --headless --path . --script tests/test_game.gd
 
 const Rules := preload("res://rules.gd")
+const Sounds := preload("res://sounds.gd")
 const GODS := ["rain", "wind", "sun", "earth"]
 var game: Node
+var heard := {}  # every sound that has played, by name
 
 
 func check(ok: bool, what: String) -> void:
@@ -32,6 +34,7 @@ func play(plan: Callable) -> Dictionary:
 		puzzle.moods = [easiest[0]]
 	root.add_child(game)
 	await process_frame
+	add_stand_ins()
 	var give_up := Time.get_ticks_msec() + 20000
 	while game.outcome == "" and Time.get_ticks_msec() < give_up:
 		if game.active < 0:
@@ -44,10 +47,45 @@ func play(plan: Callable) -> Dictionary:
 			click(game.TOUCH[move.picks[hand]])
 		await process_frame
 		check_arms()
+		listen()
 	var end := {"outcome": game.outcome, "round": game.round_index + 1, "leaves": game.leaves_left, "veins": game.veins}
 	game.queue_free()
 	await process_frame
 	return end
+
+
+## The test must not depend on which audio files exist, so every sound is a second of silence.
+func add_stand_ins() -> void:
+	var second := PackedByteArray()
+	second.resize(44100)
+	for sound: String in Sounds.ONCE + Sounds.LOOPS:
+		var silence := AudioStreamWAV.new()
+		silence.data = second
+		game.sounds.add(sound, silence)
+
+
+func listen() -> void:
+	for sound: String in game.sounds.players:
+		if game.sounds.players[sound].playing:
+			heard[sound] = true
+
+
+## The games above never anger every god, so show all four disasters at once, then end them.
+func check_disasters() -> void:
+	game = load("res://main.tscn").instantiate()
+	root.add_child(game)
+	await process_frame
+	add_stand_ins()
+	game.fx.play([], GODS)
+	for frame in 3:
+		await process_frame
+	listen()
+	game.fx.stop()
+	await create_timer(Sounds.FADE * 2.0).timeout
+	for god: String in GODS:
+		check(not game.sounds.players[god + "_disaster"].playing, "the %s disaster sound stops" % god)
+	game.queue_free()
+	await process_frame
 
 
 ## Each arm is cut off where its picture ends. That edge must always be below the screen.
@@ -93,5 +131,9 @@ func _initialize() -> void:
 	end = await play(func(g): return {"picks": best_now(g).picks, "cuts": [true, true]})
 	print("always cutting: ", end)
 	check(end.outcome == "lost" and end.round == 3 and end.veins == [0, 0], "running out of veins ends the game")
+	await check_disasters()
+	for sound: String in Sounds.ONCE + Sounds.LOOPS:
+		check(sound in heard, "the %s sound plays" % sound)
+	await process_frame  # a failed check has quit by now, so "done" means all passed
 	print("done")
 	quit()

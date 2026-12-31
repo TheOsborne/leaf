@@ -33,7 +33,6 @@ const HANDS_PRAYING := preload("res://art/hands_praying.png")
 const RIGHT_PRAYING := preload("res://art/right_praying.png")
 const LEFT_HOVER := preload("res://art/left_hover.png")
 const LEFT_TOUCH := preload("res://art/left_touch.png")
-const WIND_SOUND := "res://audio/wind.ogg"  # plays on a loop once this file exists
 
 @onready var world: Node2D = $World
 @onready var fx: Node2D = $World/King/Fx
@@ -50,6 +49,7 @@ const WIND_SOUND := "res://audio/wind.ogg"  # plays on a loop once this file exi
 @onready var hands_root: Node2D = $Hands
 @onready var whip: ColorRect = $Whip
 @onready var dark: ColorRect = $Fade/Dark
+@onready var sounds: Node = $Sounds
 
 var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://puzzles.json"))
 var gods: Array = data.gods
@@ -86,12 +86,7 @@ func _ready() -> void:
 		leaf_home.append(leaf.position)
 	for hand in 2:
 		_make_veins(hand)
-	if ResourceLoader.exists(WIND_SOUND):
-		var wind := AudioStreamPlayer.new()
-		wind.stream = load(WIND_SOUND)
-		wind.finished.connect(wind.play)
-		add_child(wind)
-		wind.play()
+	add_child(preload("res://drums.gd").new())
 	while true:
 		await play_game()
 
@@ -167,6 +162,7 @@ func king_says(text: String) -> void:
 
 
 func orb_says(text: String) -> void:
+	sounds.play("orb")
 	orb.text = text
 	orb_text.material.set_shader_parameter("reveal", 0.0)
 	var appear := create_tween()
@@ -237,6 +233,7 @@ func _look_at_point(point: Vector2) -> void:
 func pray() -> void:
 	picks[active] = aim
 	_set_hand_art(active, LEFT_TOUCH)
+	sounds.play("pray")
 	active = -1
 
 
@@ -247,12 +244,14 @@ func cut() -> void:
 	cuts[active] = true
 	veins[active] -= 1
 	hands[active].get_node("Sap").restart()
+	sounds.play("cut")
 	hands[active].modulate = Color(1.08, 1.06, 0.72)
 	_show_veins()
 
 
 func drop_leaf() -> void:
 	leaves_left -= 1
+	sounds.play("leaf")
 	var leaf := leaves[leaves_left]
 	var fall := create_tween().set_parallel()
 	fall.tween_property(leaf, "position", leaf.position + Vector2(-140, 1100), 2.2).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
@@ -306,6 +305,7 @@ func fade(alpha: float, seconds: float) -> void:
 ## Whip round to the statue (1) or the king (0): lean back, snap, swing a little too far, settle.
 func turn_to(side: float) -> void:
 	var way := signf(side - turn)
+	sounds.play("turn")
 	var swing := create_tween()
 	swing.tween_property(self, "turn", turn - way * 0.01, 0.11).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	swing.tween_property(self, "turn", side + way * 0.017, 0.36).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)

@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://game.gd" id="game"]
 [ext_resource type="Script" path="res://fx.gd" id="fx"]
 [ext_resource type="Script" path="res://textbox.gd" id="textbox"]
+[ext_resource type="Script" path="res://sounds.gd" id="sounds"]
 [ext_resource type="Shader" path="res://orb_smoke.gdshader" id="smoke"]
 [ext_resource type="Shader" path="res://orb_text.gdshader" id="text"]
 [ext_resource type="Shader" path="res://whip.gdshader" id="whip"]
@@ -28,6 +29,9 @@ shader = ExtResource("whip")
 
 [node name="Main" type="Node2D"]
 script = ExtResource("game")
+
+[node name="Sounds" type="Node" parent="."]
+script = ExtResource("sounds")
 
 [node name="World" type="Node2D" parent="."]
 
