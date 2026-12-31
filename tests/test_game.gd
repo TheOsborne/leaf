@@ -1,0 +1,88 @@
+extends SceneTree
+## Checks the rules, then plays whole games with real clicks. Run:
+## godot --headless --path . --script tests/test_game.gd
+
+const Rules := preload("res://rules.gd")
+const GODS := ["rain", "wind", "sun", "earth"]
+var game: Node
+
+
+func check(ok: bool, what: String) -> void:
+	if not ok:
+		printerr("FAILED: ", what)
+		quit(1)
+
+
+func click(at: Vector2) -> void:
+	for down in [true, false]:
+		var event := InputEventMouseButton.new()
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.pressed = down
+		event.position = at
+		root.push_input(event, true)
+
+
+## plan(game) returns {picks, cuts} for the current round.
+func play(plan: Callable) -> Dictionary:
+	game = load("res://main.tscn").instantiate()
+	# Moods are random and some draws can't be won, so always use each puzzle's easiest one.
+	for puzzle in game.data.puzzles:
+		var easiest: Array = puzzle.moods.duplicate()
+		easiest.sort_custom(func(a, b): return best(puzzle.need, a).cuts.count(true) < best(puzzle.need, b).cuts.count(true))
+		puzzle.moods = [easiest[0]]
+	root.add_child(game)
+	await process_frame
+	var give_up := Time.get_ticks_msec() + 20000
+	while game.outcome == "" and Time.get_ticks_msec() < give_up:
+		if game.active < 0:
+			click(Vector2(768, 100))
+		else:
+			var hand: int = game.active
+			var move: Dictionary = plan.call(game)
+			if move.cuts[hand]:
+				click(game.WRIST[hand].get_center())
+			click(game.TOUCH[move.picks[hand]])
+		await process_frame
+	var end := {"outcome": game.outcome, "round": game.round_index + 1, "leaves": game.leaves_left, "veins": game.veins}
+	game.queue_free()
+	await process_frame
+	return end
+
+
+## The picks that solve a puzzle with the fewest cuts.
+func best(need: Array, moods: String) -> Dictionary:
+	for cuts in [[false, false], [true, false], [false, true], [true, true]]:
+		for left in 2:
+			for right in [2, 3]:
+				if Rules.resolve(GODS, moods, need, [left, right], cuts).ok:
+					return {"picks": [left, right], "cuts": cuts}
+	return {}
+
+
+func best_now(g: Node) -> Dictionary:
+	return best(g.data.puzzles[g.round_index].need, g.moods)
+
+
+func _initialize() -> void:
+	var none := [false, false]
+	var r := Rules.resolve(GODS, "JWCC", ["rain"], [0, 2], none)
+	check(r.ok and r.angered.is_empty(), "praying to a jealous god is safe")
+	r = Rules.resolve(GODS, "JWCC", ["wind"], [1, 2], none)
+	check(not r.ok and r.angered == ["wind", "rain"], "wrath and a skipped jealous god both strike")
+	r = Rules.resolve(GODS, "JWCC", ["wind"], [1, 2], [true, false])
+	check(r.ok and r.blessed == ["wind", "sun"], "a cut calms the whole branch")
+	r = Rules.resolve(GODS, "CCCC", ["rain"], [1, 2], [true, true])
+	check(not r.ok and r.angered.is_empty(), "a cut does not fix the wrong god")
+
+	Engine.time_scale = 25.0
+	var end := await play(best_now)
+	print("best play: ", end)
+	check(end.outcome == "won" and end.round == 10 and end.leaves == 3, "best play wins with every leaf")
+	end = await play(func(_g): return {"picks": [1, 3], "cuts": none})
+	print("always wind and earth: ", end)
+	check(end.outcome == "lost" and end.leaves == 0, "losing three leaves ends the game")
+	end = await play(func(g): return {"picks": best_now(g).picks, "cuts": [true, true]})
+	print("always cutting: ", end)
+	check(end.outcome == "lost" and end.round == 3 and end.veins == [0, 0], "running out of veins ends the game")
+	print("done")
+	quit()

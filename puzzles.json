@@ -1,0 +1,67 @@
+{
+  "leaves": 3,
+  "veins_per_hand": 3,
+  "gods": ["rain", "wind", "sun", "earth"],
+  "puzzles": [
+    {
+      "king": "My tongue is dust. Bring me water.",
+      "need": ["rain"],
+      "orb": "The gods are pleased.",
+      "moods": ["CCCC"]
+    },
+    {
+      "king": "The frost sat beside me all night. Drive it out.",
+      "need": ["sun"],
+      "orb": "One god is wrathful. It lives in the sky.",
+      "moods": ["WCCC", "CWCC"]
+    },
+    {
+      "king": "My brother is buried here. Let something grow over him.",
+      "need": ["earth"],
+      "orb": "The rain god is jealous.",
+      "moods": ["JCCC"]
+    },
+    {
+      "king": "I still hear him whispering. Carry the sound away.",
+      "need": ["wind"],
+      "orb": "The rain god is still jealous.",
+      "moods": ["JCCC"]
+    },
+    {
+      "king": "Something circles my throne at night. Let it sink in mud.",
+      "need": ["rain", "earth"],
+      "orb": "The rain god is jealous. The god beside it is wrathful.",
+      "moods": ["JWCC"]
+    },
+    {
+      "king": "Dead kings cross the sky on a bridge of colors. Show it to me.",
+      "need": ["rain", "sun"],
+      "orb": "One god is wrathful. One is jealous. They share a branch.",
+      "moods": ["WJCC", "JWCC", "CCWJ", "CCJW"]
+    },
+    {
+      "king": "Moths are settling on me, as they do on the dead. Scatter them.",
+      "need": ["wind"],
+      "orb": "Two gods are wrathful. They share a branch. The wind god is not one of them.",
+      "moods": ["CCWW"]
+    },
+    {
+      "king": "The fog knows my name. Tear it open, and burn what hides inside.",
+      "need": ["wind", "sun"],
+      "orb": "One god is wrathful. One is jealous. Neither is the sun god.",
+      "moods": ["WJCC", "JWCC", "WCCJ", "JCCW", "CWCJ", "CJCW"]
+    },
+    {
+      "king": "My brother is digging his way up. Drown him. Then bury him deeper.",
+      "need": ["rain", "earth"],
+      "orb": "Two gods are wrathful. Two are jealous.",
+      "moods": ["WWJJ", "JJWW", "WJWJ", "WJJW", "JWWJ", "JWJW"]
+    },
+    {
+      "king": "The gods have come for me. Make them want you instead.",
+      "need": [],
+      "orb": "The gods are wrathful.",
+      "moods": ["WWWW"]
+    }
+  ]
+}

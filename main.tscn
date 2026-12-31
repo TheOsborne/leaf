@@ -1,3 +1,198 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://game.gd" id="game"]
+[ext_resource type="Script" path="res://fx.gd" id="fx"]
+[ext_resource type="Shader" path="res://orb_smoke.gdshader" id="smoke"]
+[ext_resource type="Shader" path="res://orb_text.gdshader" id="text"]
+[ext_resource type="Texture2D" path="res://art/king_bg.png" id="king_bg"]
+[ext_resource type="Texture2D" path="res://art/leaf.png" id="leaf"]
+[ext_resource type="Texture2D" path="res://art/king_idle.png" id="king_idle"]
+[ext_resource type="Texture2D" path="res://art/statue.png" id="statue"]
+[ext_resource type="Texture2D" path="res://art/hands_praying.png" id="hands_praying"]
+[ext_resource type="Texture2D" path="res://art/left_hover.png" id="left_hover"]
+
+[sub_resource type="StyleBoxFlat" id="bubble"]
+bg_color = Color(0.941, 0.894, 0.745, 1)
+corner_radius_top_left = 48
+corner_radius_top_right = 48
+corner_radius_bottom_right = 48
+corner_radius_bottom_left = 48
+
+[sub_resource type="ShaderMaterial" id="smoke_mat"]
+shader = ExtResource("smoke")
+shader_parameter/surge = 0.0
+
+[sub_resource type="ShaderMaterial" id="text_mat"]
+shader = ExtResource("text")
+shader_parameter/reveal = 0.0
+
 [node name="Main" type="Node2D"]
+script = ExtResource("game")
+
+[node name="World" type="Node2D" parent="."]
+
+[node name="King" type="Node2D" parent="World"]
+
+[node name="Bg" type="Sprite2D" parent="World/King"]
+position = Vector2(768, 512)
+texture = ExtResource("king_bg")
+
+[node name="Leaf1" type="Sprite2D" parent="World/King"]
+position = Vector2(300, 400)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("leaf")
+
+[node name="Leaf2" type="Sprite2D" parent="World/King"]
+position = Vector2(768, 360)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("leaf")
+
+[node name="Leaf3" type="Sprite2D" parent="World/King"]
+position = Vector2(1236, 400)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("leaf")
+
+[node name="Fx" type="Node2D" parent="World/King"]
+script = ExtResource("fx")
+
+[node name="KingSprite" type="Sprite2D" parent="World/King"]
+position = Vector2(768, 651)
+scale = Vector2(0.6, 0.6)
+texture = ExtResource("king_idle")
+
+[node name="Bubble" type="Panel" parent="World/King"]
+offset_left = 368.0
+offset_top = 100.0
+offset_right = 1168.0
+offset_bottom = 300.0
+theme_override_styles/panel = SubResource("bubble")
+
+[node name="Tail" type="Polygon2D" parent="World/King/Bubble"]
+color = Color(0.941, 0.894, 0.745, 1)
+polygon = PackedVector2Array(360, 198, 440, 198, 400, 260)
+
+[node name="Line" type="Label" parent="World/King/Bubble"]
+offset_left = 40.0
+offset_top = 16.0
+offset_right = 760.0
+offset_bottom = 184.0
+theme_override_colors/font_color = Color(0.082, 0.133, 0.133, 1)
+theme_override_font_sizes/font_size = 42
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 3
+
+[node name="More" type="Label" parent="World/King/Bubble"]
+offset_left = 715.0
+offset_top = 140.0
+offset_right = 755.0
+offset_bottom = 185.0
+theme_override_colors/font_color = Color(0.188, 0.263, 0.239, 1)
+theme_override_font_sizes/font_size = 30
+text = "..."
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Statue" type="Node2D" parent="World"]
+position = Vector2(1536, 0)
+
+[node name="Grove" type="Sprite2D" parent="World/Statue"]
+modulate = Color(0.42, 0.5, 0.52, 1)
+position = Vector2(768, 512)
+flip_h = true
+texture = ExtResource("king_bg")
+
+[node name="Bg" type="Sprite2D" parent="World/Statue"]
+position = Vector2(768, 512)
+texture = ExtResource("statue")
+
+[node name="Smoke" type="ColorRect" parent="World/Statue"]
+material = SubResource("smoke_mat")
+offset_left = 566.0
+offset_top = 223.0
+offset_right = 956.0
+offset_bottom = 613.0
+mouse_filter = 2
+
+[node name="Orb" type="Label" parent="World/Statue"]
+material = SubResource("text_mat")
+offset_left = 606.0
+offset_top = 288.0
+offset_right = 916.0
+offset_bottom = 548.0
+theme_override_colors/font_color = Color(0.941, 0.894, 0.745, 1)
+theme_override_font_sizes/font_size = 32
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 3
+
+[node name="Praying" type="Sprite2D" parent="World/Statue"]
+position = Vector2(768, 768)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("hands_praying")
+
+[node name="Veins" type="Node2D" parent="World/Statue/Praying"]
+
+[node name="LeftHand" type="Node2D" parent="World/Statue"]
+visible = false
+position = Vector2(490, 680)
+scale = Vector2(0.6, 0.6)
+
+[node name="Art" type="Sprite2D" parent="World/Statue/LeftHand"]
+position = Vector2(-320, -300)
+texture = ExtResource("left_hover")
+centered = false
+
+[node name="Veins" type="Node2D" parent="World/Statue/LeftHand"]
+
+[node name="Sap" type="CPUParticles2D" parent="World/Statue/LeftHand"]
+position = Vector2(130, 420)
+emitting = false
+amount = 26
+lifetime = 1.1
+one_shot = true
+explosiveness = 0.5
+direction = Vector2(0, -1)
+spread = 50.0
+gravity = Vector2(0, 900)
+initial_velocity_min = 120.0
+initial_velocity_max = 320.0
+scale_amount_min = 8.0
+scale_amount_max = 16.0
+color = Color(0.827, 0.937, 0.494, 1)
+
+[node name="RightHand" type="Node2D" parent="World/Statue"]
+visible = false
+position = Vector2(1046, 680)
+scale = Vector2(-0.6, 0.6)
+
+[node name="Art" type="Sprite2D" parent="World/Statue/RightHand"]
+position = Vector2(-320, -300)
+texture = ExtResource("left_hover")
+centered = false
+
+[node name="Veins" type="Node2D" parent="World/Statue/RightHand"]
+
+[node name="Sap" type="CPUParticles2D" parent="World/Statue/RightHand"]
+position = Vector2(130, 420)
+emitting = false
+amount = 26
+lifetime = 1.1
+one_shot = true
+explosiveness = 0.5
+direction = Vector2(0, -1)
+spread = 50.0
+gravity = Vector2(0, 900)
+initial_velocity_min = 120.0
+initial_velocity_max = 320.0
+scale_amount_min = 8.0
+scale_amount_max = 16.0
+color = Color(0.827, 0.937, 0.494, 1)
+
+[node name="Fade" type="CanvasLayer" parent="."]
+
+[node name="Dark" type="ColorRect" parent="Fade"]
+offset_right = 1536.0
+offset_bottom = 1024.0
+mouse_filter = 2
+color = Color(0, 0, 0, 1)
