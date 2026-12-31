@@ -7,6 +7,7 @@ const SCREEN := Vector2(1536, 1024)
 const TURN_SCREENS := 3  # how much forest whips past between the king and the statue
 const HANDS_AWAY := Vector2(-120, 950)  # where your hands wait, out of sight, while you face the king
 
+const VEIN_TAPER := preload("res://vein_taper.tres")
 const KING_SIZE := Vector2(860, 860)
 const LEAF_SIZE := Vector2(512, 768)
 const PRAYING_SIZE := Vector2(512, 512)
@@ -403,26 +404,46 @@ func _make_veins(hand: int) -> void:
 		var arm := _vein([Vector2(368, 600), Vector2(424, 690), Vector2(460, 790), Vector2(524, 900), Vector2(564, 1010), Vector2(624, 1130)], Vector2((i - 1) * 42, (i - 1) * -20) - PALM, 9.0)
 		hands[hand].get_node("Veins").add_child(arm)
 		var side := -1.0 if hand == 0 else 1.0
-		var small := _vein([Vector2(70 * side, 285), Vector2(112 * side, 330), Vector2(150 * side, 390), Vector2(205 * side, 450), Vector2(250 * side, 520)], Vector2((14 + (i - 1) * 24) * side, (i - 1) * -16), 8.0)
+		var small := _vein([Vector2(70 * side, 285), Vector2(112 * side, 330), Vector2(150 * side, 390), Vector2(205 * side, 450), Vector2(250 * side, 520)], Vector2((14 + (i - 1) * 24) * side, (i - 1) * -16), 5.5)
 		praying.get_node("Veins").add_child(small)
 		vein_lines[hand].append([arm, small])
 
 
+## A leaf vein: it wanders, tapers, glows a little and sends twigs toward the hand. White, so modulate colors all of it.
 func _vein(points: Array, offset: Vector2, width: float) -> Line2D:
-	var vein := Line2D.new()
-	for point: Vector2 in points:
-		vein.add_point(point + offset)
-	vein.width = width
-	vein.joint_mode = Line2D.LINE_JOINT_ROUND
-	vein.begin_cap_mode = Line2D.LINE_CAP_ROUND
-	vein.end_cap_mode = Line2D.LINE_CAP_ROUND
+	var path := PackedVector2Array()
+	for i in points.size() - 1:
+		var from: Vector2 = points[i]
+		for step in 6:
+			var wander := Vector2(sin((path.size() + offset.x) * 0.9) * width * 0.4, 0)
+			path.append(offset + wander + from.cubic_interpolate(points[i + 1], points[maxi(i - 1, 0)], points[mini(i + 2, points.size() - 1)], step / 6.0))
+	var vein := _strand(path, width)
+	var glow := _strand(path, width * 2.8)
+	glow.default_color = Color(1, 1, 1, 0.2)
+	vein.add_child(glow)
+	for i in range(5, path.size() - 1, 5):
+		var up := (path[i - 4] - path[i]).normalized() * width
+		var side := 1.0 if i % 2 else -1.0
+		vein.add_child(_strand([path[i], path[i] + up.rotated(side * 0.6) * 3.0, path[i] + up.rotated(side * 0.4) * 6.0], width * 0.5))
 	return vein
+
+
+func _strand(path: PackedVector2Array, width: float) -> Line2D:
+	var strand := Line2D.new()
+	strand.points = path
+	strand.width = width
+	strand.width_curve = VEIN_TAPER
+	strand.default_color = Color.WHITE
+	strand.joint_mode = Line2D.LINE_JOINT_ROUND
+	strand.begin_cap_mode = Line2D.LINE_CAP_ROUND
+	strand.end_cap_mode = Line2D.LINE_CAP_ROUND
+	return strand
 
 
 func _show_veins() -> void:
 	for hand in 2:
 		for i in 3:
 			for vein: Line2D in vein_lines[hand][i]:
-				vein.default_color = SAP if i < veins[hand] else SPENT
+				vein.modulate = SAP if i < veins[hand] else SPENT
 			# The left hand has left the prayer once it starts choosing.
 			vein_lines[hand][i][1].visible = hand == 1 or praying.texture == HANDS_PRAYING

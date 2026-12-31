@@ -13,6 +13,8 @@
 [ext_resource type="Texture2D" path="res://art/hands_praying.png" id="hands_praying"]
 [ext_resource type="Texture2D" path="res://art/left_hover.png" id="left_hover"]
 
+[ext_resource type="Texture2D" path="res://art/fx/sap.png" id="sap"]
+
 [sub_resource type="ShaderMaterial" id="smoke_mat"]
 shader = ExtResource("smoke")
 shader_parameter/surge = 0.0
@@ -169,8 +171,9 @@ spread = 50.0
 gravity = Vector2(0, 900)
 initial_velocity_min = 120.0
 initial_velocity_max = 320.0
-scale_amount_min = 8.0
-scale_amount_max = 16.0
+scale_amount_min = 0.35
+scale_amount_max = 0.8
+texture = ExtResource("sap")
 color = Color(0.827, 0.937, 0.494, 1)
 
 [node name="RightHand" type="Node2D" parent="Hands"]
@@ -197,8 +200,9 @@ spread = 50.0
 gravity = Vector2(0, 900)
 initial_velocity_min = 120.0
 initial_velocity_max = 320.0
-scale_amount_min = 8.0
-scale_amount_max = 16.0
+scale_amount_min = 0.35
+scale_amount_max = 0.8
+texture = ExtResource("sap")
 color = Color(0.827, 0.937, 0.494, 1)
 
 [node name="Fade" type="CanvasLayer" parent="."]
