@@ -86,7 +86,7 @@ func _flood() -> void:
 	_rain(260, 0.8)
 	for layer in 2:
 		var level := lerpf(SCREEN.y + 40.0, 590.0 + layer * 90.0, strength) + sin(time * 1.7 + layer * 2.0) * 14.0
-		var drift := fposmod(time * (70.0 if layer else -45.0), WATER.get_width())
+		var drift := fposmod(time * (70.0 if layer else 45.0), WATER.get_width())
 		for copy in range(-2, 2):  # wider than the screen, for when the view swings
 			draw_texture(WATER, Vector2(drift + copy * WATER.get_width(), level), Color.WHITE if layer else Color(0.72, 0.8, 0.82))
 
