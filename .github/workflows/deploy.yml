@@ -1,0 +1,47 @@
+name: Build and publish
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+env:
+  GODOT: 4.8-stable
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        id: cache
+        with:
+          path: ~/godot
+          key: godot-${{ env.GODOT }}
+      - if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/godot && cd ~/godot
+          base=https://github.com/godotengine/godot-builds/releases/download/$GODOT
+          curl -fsSL -o e.zip $base/Godot_v${GODOT}_linux.x86_64.zip
+          curl -fsSL -o t.tpz $base/Godot_v${GODOT}_export_templates.tpz
+          unzip -q e.zip && mv Godot_v${GODOT}_linux.x86_64 godot
+          unzip -q -j t.tpz 'templates/web_nothreads_*.zip' templates/version.txt -d templates
+          rm e.zip t.tpz
+      - run: |
+          t=~/.local/share/godot/export_templates
+          mkdir -p $t build && ln -s ~/godot/templates "$t/$(cat ~/godot/templates/version.txt)"
+          ~/godot/godot --headless --import
+          ~/godot/godot --headless --export-release Web build/index.html
+          test -s build/index.wasm && test -s build/index.pck
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: build
+      - id: pages
+        uses: actions/deploy-pages@v4
