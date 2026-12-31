@@ -131,6 +131,9 @@ func _initialize() -> void:
 	end = await play(func(g): return {"picks": best_now(g).picks, "cuts": [true, true]})
 	print("always cutting: ", end)
 	check(end.outcome == "lost" and end.round == 3 and end.veins == [0, 0], "running out of veins ends the game")
+	end = await play(func(g): return {"picks": best_now(g).picks, "cuts": [true, true] if g.round_index == 0 else best_now(g).cuts})
+	print("last veins in the last round: ", end)
+	check(end.outcome == "won" and end.veins == [0, 0], "spending the last veins in the last round still wins")
 	await check_disasters()
 	for sound: String in Sounds.ONCE + Sounds.LOOPS:
 		check(sound in heard, "the %s sound plays" % sound)

@@ -109,10 +109,16 @@ func play_game() -> void:
 	for i in data.puzzles.size():
 		round_index = i
 		await play_round(data.puzzles[i])
-		if leaves_left == 0 or veins[0] + veins[1] == 0:
+		if is_over():
 			await lose()
 			return
 	await win()
+
+
+## Your last blood may be spent on the final round, but not before it.
+func is_over() -> bool:
+	var final_round: bool = round_index == data.puzzles.size() - 1
+	return leaves_left == 0 or (veins[0] + veins[1] == 0 and not final_round)
 
 
 func play_round(puzzle: Dictionary) -> void:
@@ -139,7 +145,7 @@ func play_round(puzzle: Dictionary) -> void:
 		await pause(0.8)
 		drop_leaf()
 	await pause(1.6)
-	if leaves_left > 0 and veins[0] + veins[1] > 0:
+	if not is_over():
 		await wait_click()
 		fx.stop()
 

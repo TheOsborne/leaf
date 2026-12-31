@@ -25,7 +25,7 @@ def win_chance(veins, max_cuts=2):
     """Best possible chance to finish, for a player who cuts at most max_cuts per round."""
     @lru_cache(None)
     def go(i, l, r, leaves):
-        if leaves == 0 or l + r == 0:
+        if leaves == 0 or (l + r == 0 and i < len(PUZZLES)):  # the last round may take the last vein
             return 0
         if i == len(PUZZLES):
             return 1
